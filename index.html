@@ -149,6 +149,7 @@ li.isadmin,.card.isadmin,body.admin{background-image:url("data:image/svg+xml,%3C
 <ul id="people"></ul>
 <h2>อันดับ</h2>
 <div id="arank"></div>
+<div id="logs"></div>
 </section>
 <section id="stats" hidden>
 <button id="sback" type="button" class="ghost">‹ กลับ</button>
@@ -168,7 +169,7 @@ const OWNER_UID="QkTkErQFAgUxoFjLCggYiGKY3Z93";
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const data={teams:{},courts:{},last:{},stats:{},users:{},admins:{},games:{},history:{}};
+const data={teams:{},courts:{},last:{},stats:{},users:{},admins:{},games:{},history:{},logs:{}};
 const DUR=600000;
 let picking='',viewing='',find='',clock=null,game=null,buzzed=0;
 const MAX=5,WAIT=180000;
@@ -220,10 +221,26 @@ function paint(){
   clock.textContent=ms?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):'หมดเวลา';
   if(!ms&&game.end&&buzzed!==game.end){buzzed=game.end;if(Date.now()-game.end<5000)beep(3)}
 }
+async function log(text){
+  if(!admin())return;
+  const at=Date.now();
+  try{await put('logs',at.toString(36)+Math.random().toString(36).slice(2,6),{at,uid,name:me,text})}catch(e){say('บันทึกประวัติแอดมินไม่สำเร็จ ตรวจ Firestore Rules')}
+}
+const courtName=id=>(data.courts[id]||{}).name||'';
+function renderLogs(){
+  const box=$('logs'),typing=document.activeElement&&document.activeElement.id==='lsearch';box.textContent='';
+  if(!owner)return;
+  el('h2','ประวัติคำสั่งแอดมิน',box);const ul=el('ul','',box);
+  list('logs').sort((a,b)=>b.at-a.at).slice(0,200).forEach(x=>{const li=el('li','',ul),d=el('span',x.text,li);el('small',x.name+' · '+new Date(x.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'medium'}),d);el('small','ID: '+x.uid,d)});
+  search(box,ul,'lsearch');$('lsearch').placeholder='ค้นหาชื่อ ไอดี หรือคำสั่ง';
+  if(!ul.children.length)el('li','ยังไม่มีประวัติ',ul);
+  if(typing)$('lsearch').focus();
+}
 async function saveGame(court,g){
   try{await put('games',court,g);if(!db)render()}catch(e){say('บันทึกคะแนนหรือเวลาไม่สำเร็จ')}
 }
 async function score(court,g,id,d){
+  log('คะแนน '+((data.teams[id]||{}).name||id)+' '+(d>0?'+':'')+d+' สนาม '+courtName(court));
   const old=data.games[court];
   if(db&&old&&old.key===g.key){
     try{await db.collection('games').doc(court).set({s:{[id]:firebase.firestore.FieldValue.increment(d)}},{merge:true})}catch(e){say('บันทึกคะแนนไม่สำเร็จ')}
@@ -243,12 +260,12 @@ function renderBoard(now){
   });
   if(keeper){
     const c=el('div','',b);c.className='tools';
-    btn(g.end&&left(g)?'หยุดเวลา':'เริ่มเวลา',()=>saveGame(now.id,g.end&&left(g)?{...g,left:left(g),end:0}:{...g,end:Date.now()+(left(g)||DUR)}),c);
-    btn('รีเซ็ตเวลา',()=>saveGame(now.id,{...g,end:0,left:DUR}),c);
-    if(!g.end)[-1,1].forEach(d=>btn((d>0?'+':'−')+'1 นาที',()=>saveGame(now.id,{...g,left:Math.max(60000,g.left+d*60000)}),c));
+    btn(g.end&&left(g)?'หยุดเวลา':'เริ่มเวลา',()=>(log((g.end&&left(g)?'หยุดเวลา':'เริ่มเวลา')+' สนาม '+now.name),saveGame(now.id,g.end&&left(g)?{...g,left:left(g),end:0}:{...g,end:Date.now()+(left(g)||DUR)})),c);
+    btn('รีเซ็ตเวลา',()=>(log('รีเซ็ตเวลา สนาม '+now.name),saveGame(now.id,{...g,end:0,left:DUR})),c);
+    if(!g.end)[-1,1].forEach(d=>btn((d>0?'+':'−')+'1 นาที',()=>(log((d>0?'เพิ่ม':'ลด')+'เวลา 1 นาที สนาม '+now.name),saveGame(now.id,{...g,left:Math.max(60000,g.left+d*60000)})),c));
   }
   const target=now.target||0;
-  if(admin())btn('แต้มชนะ: '+(target||'ไม่กำหนด'),()=>run(()=>put('courts',now.id,{...body(now),target:{0:11,11:15,15:21,21:0}[target]}),'ตั้งแต้มชนะแล้ว'),b,'ghost');
+  if(admin())btn('แต้มชนะ: '+(target||'ไม่กำหนด'),()=>run(()=>put('courts',now.id,{...body(now),target:{0:11,11:15,15:21,21:0}[target]}),'เปลี่ยนแต้มชนะ สนาม '+now.name),b,'ghost');
   else if(target)el('small','แต้มชนะ: '+target,b);
   const pts=teams.slice(0,2).map(t=>g.s[t.id]||0),i=pts[0]>pts[1]?0:1;
   if(target&&pts[i]>=target&&pts[0]!==pts[1]){
@@ -330,7 +347,7 @@ async function del(c,id){if(db)await db.collection(c).doc(id).delete();else dele
 async function run(fn,done){
   if(busy||!ready)return false;
   busy=true;render();let ok=true;
-  try{await fn();say(done)}catch(e){ok=false;say('บันทึกไม่สำเร็จ ลองอีกครั้ง หรือตรวจสอบ Firestore Rules')}
+  try{await fn();say(done);if(!/^(เช็คอิน|เข้าทีม|ออกจากทีม|บันทึกโปรไฟล์)|เข้าคิวแล้ว$/.test(done))await log(done)}catch(e){ok=false;say('บันทึกไม่สำเร็จ ลองอีกครั้ง หรือตรวจสอบ Firestore Rules')}
   busy=false;render();return ok;
 }
 const change=(t,patch,done)=>run(()=>put('teams',t.id,{...body(t),...patch}),done);
@@ -373,7 +390,7 @@ function undo(court){
     if(u.game)await put('games',court,{...u.game});
     if(u.hid)await del('history',u.hid);
     await del('last',court);
-  },'ย้อนผลล่าสุดแล้ว');
+  },'ย้อนผลล่าสุด: '+u.label);
 }
 async function clearCourt(id){
   for(const t of list('teams').filter(t=>courtOf(t)===id))await del('teams',t.id);
@@ -415,17 +432,17 @@ function renderAdmin(courts,all){
   courts.forEach(c=>{
     const li=el('li','',box),input=el('input','',li);
     input.value=c.name;input.maxLength=30;input.setAttribute('aria-label','ชื่อสนาม');
-    btn('บันทึกชื่อ',()=>{const name=input.value.trim();input.blur();if(name)run(()=>put('courts',c.id,{...body(c),name}),'เปลี่ยนชื่อสนามแล้ว')},li);
-    confirmBtn('clear'+c.id,'ล้างคิว ('+all.filter(t=>courtOf(t)===c.id).length+')',()=>run(()=>clearCourt(c.id),'ล้างคิวแล้ว'),li);
-    confirmBtn('del'+c.id,'ลบสนาม',()=>run(async()=>{await clearCourt(c.id);await del('courts',c.id)},'ลบสนามแล้ว'),li);
+    btn('บันทึกชื่อ',()=>{const name=input.value.trim();input.blur();if(name)run(()=>put('courts',c.id,{...body(c),name}),'เปลี่ยนชื่อสนาม '+c.name+' เป็น '+name)},li);
+    confirmBtn('clear'+c.id,'ล้างคิว ('+all.filter(t=>courtOf(t)===c.id).length+')',()=>run(()=>clearCourt(c.id),'ล้างคิวสนาม '+c.name),li);
+    confirmBtn('del'+c.id,'ลบสนาม',()=>run(async()=>{await clearCourt(c.id);await del('courts',c.id)},'ลบสนาม '+c.name),li);
   });
   const p=$('people');p.textContent='';
   list('users').filter(u=>u.name).forEach(u=>{
     const li=person(u,p),is=!!data.admins[u.id];
     if(isAdm(u.id))li.className='isadmin';
     if(u.id===OWNER_UID)el('small','เจ้าของแอป',li);
-    else if(!is)confirmBtn('adm'+u.id,'ตั้งเป็นแอดมิน',()=>run(()=>put('admins',u.id,{name:u.name}),'เพิ่มแอดมินแล้ว'),li);
-    else if(owner)confirmBtn('adm'+u.id,'ถอนแอดมิน',()=>run(()=>del('admins',u.id),'ถอนแอดมินแล้ว'),li);
+    else if(!is)confirmBtn('adm'+u.id,'ตั้งเป็นแอดมิน',()=>run(()=>put('admins',u.id,{name:u.name}),'เพิ่มแอดมิน '+u.name+' ('+u.id+')'),li);
+    else if(owner)confirmBtn('adm'+u.id,'ถอนแอดมิน',()=>run(()=>del('admins',u.id),'ถอนแอดมิน '+u.name+' ('+u.id+')'),li);
     else el('small','แอดมิน',li);
   });
   const r=$('arank');r.textContent='';
@@ -453,12 +470,12 @@ function render(){
   const top=list('stats').filter(s=>s.week===week()&&s.uid&&s.wins).sort((a,b)=>b.wins-a.wins||a.games-b.games).slice(0,10);
   top.forEach((s,i)=>{const li=el('li','',r);el('i',i+1,li);const p=data.users[s.uid]||{};av(p.photo,p.name||s.name,li);el('span',p.name||s.name,li);el('small','ชนะ '+s.wins+' จาก '+s.games+' เกม',li);link(li,s.uid);if(isAdm(s.uid))li.className+=' isadmin'});
   if(!top.length)el('li','ยังไม่มีผลการแข่ง',r);
-  if(view==='admin')renderAdmin(courts,all);
+  if(view==='admin'){renderAdmin(courts,all);renderLogs()}
   if(view==='stats')renderStats();
   teams=now?all.filter(t=>courtOf(t)===now.id).sort((a,b)=>a.order-b.order):[];
   $('title').textContent=now?now.name:'';
   const d=$('drop');d.textContent='';
-  if(now&&!teams.length&&canJudge(now.id))confirmBtn('court'+now.id,'ลบสนามนี้',()=>run(async()=>{await del('courts',now.id);sel=''},'ลบสนามแล้ว'),d);
+  if(now&&!teams.length&&canJudge(now.id))confirmBtn('court'+now.id,'ลบสนามนี้',()=>run(async()=>{await del('courts',now.id);sel=''},'ลบสนาม '+now.name),d);
   const c=$('court');c.textContent='';
   [0,1].forEach(i=>{
     const t=teams[i],s=el('div','',c);s.className='side';
@@ -559,7 +576,7 @@ function start(){
   firebase.initializeApp(FIREBASE_CONFIG);
   auth=firebase.auth();
   auth.onAuthStateChanged(async user=>{
-    subs.forEach(f=>f());subs=[];ready=false;me='';photo='';uid=null;owner=false;meRef=null;page='';
+    subs.forEach(f=>f());subs=[];data.logs={};ready=false;me='';photo='';uid=null;owner=false;meRef=null;page='';
     if(!user){say('');render();return}
     db=firebase.firestore();uid=user.uid;owner=uid===OWNER_UID;
     meRef=db.collection('users').doc(uid);
@@ -570,10 +587,11 @@ function start(){
     }catch(e){say('โหลดโปรไฟล์ไม่ได้')}
     $('name').value=me;
     const got=new Set();
-    subs=Object.keys(data).map(c=>(c==='history'?db.collection(c).orderBy('at','desc').limit(100):db.collection(c)).onSnapshot(q=>{
+    const cols=Object.keys(data).filter(c=>c!=='logs'||owner);
+    subs=cols.map(c=>(c==='history'||c==='logs'?db.collection(c).orderBy('at','desc').limit(200):db.collection(c)).onSnapshot(q=>{
       data[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));
       got.add(c);
-      if(!ready&&got.size===Object.keys(data).length){ready=true;say('')}
+      if(!ready&&got.size===cols.length){ready=true;say('')}
       render();
     },()=>{ready=false;say('โหลดข้อมูลไม่ได้ ตรวจ Firestore Rules');render()}));
     render();
