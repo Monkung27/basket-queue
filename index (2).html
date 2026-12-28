@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>คิวบาส</title>
+<meta name="claude:search" content="Basketball pickup game queue in Thai where the winning team stays and the losing team leaves. People add their team, see who is playing and who is next, and record the winner. White and orange minimal court design.">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#fff;--text:#22201e;--mute:#706a65;--line:#eae6e2;--soft:#fff3ea;--or:#f26a1b;--on:#22140a;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#191716;--text:#f6f2ee;--mute:#aaa29b;--line:#35302c;--soft:#2b1f17}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#191716;--text:#f6f2ee;--mute:#aaa29b;--line:#35302c;--soft:#2b1f17}
+*,*:before,*:after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Anuphan,system-ui,sans-serif}
+main{max-width:28rem;margin:auto;padding:1.25rem 1rem 2rem}
+h1{margin:0;font-size:1.9rem;color:var(--or)}
+h2{font-size:1.15rem;margin:1.75rem 0 .5rem}
+p{margin:.25rem 0;color:var(--mute)}
+.court{position:relative;margin-top:1rem;border:2px solid var(--or);border-radius:4px;background:var(--soft);display:grid;grid-template-columns:1fr 1fr}
+.court:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid var(--or)}
+.court:after{content:"";position:absolute;left:50%;top:50%;width:4rem;height:4rem;margin:-2rem;border:2px solid var(--or);border-radius:50%;background:var(--soft)}
+.side{padding:1rem .75rem;text-align:center;min-height:11rem;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:.5rem;min-width:0}
+.side b{font-size:1.25rem;overflow-wrap:anywhere}
+.side span{color:var(--mute);font-size:.85rem}
+button,input{font:inherit;border-radius:8px;min-height:44px}
+button{border:0;background:var(--or);color:var(--on);font-weight:700;padding:.4rem 1rem;cursor:pointer;position:relative;z-index:1}
+button:disabled{opacity:.4;cursor:default}
+button.ghost{background:none;color:var(--mute);font-weight:400}
+:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+form{display:flex;gap:.5rem;margin-top:1rem}
+input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:0 .75rem}
+ol{list-style:none;padding:0;margin:0}
+li{flex-wrap:wrap;display:flex;align-items:center;gap:.75rem;border-bottom:1px solid var(--line);padding:.35rem 0}
+.side small,li small{display:block;color:var(--mute);font-size:.85rem;overflow-wrap:anywhere}
+li i{font-style:normal;font-weight:700;color:var(--or);width:1.5rem}
+li span{min-width:8rem;flex:1;overflow-wrap:anywhere}
+#msg{min-height:1.5rem;margin-top:.75rem}
+[hidden]{display:none!important}
+main{padding-bottom:7rem}
+#courts{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+#fab{position:fixed;left:50%;bottom:0;transform:translateX(-50%);margin-bottom:calc(1rem + env(safe-area-inset-bottom,0px));width:4rem;height:4rem;border-radius:50%;font-size:2rem;line-height:1;padding:0;z-index:5}
+#courts button{aspect-ratio:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.5rem;background:var(--soft);color:var(--text);border:2px solid var(--or);font-size:1.15rem}
+#courts span{overflow-wrap:anywhere}
+#courts small{color:var(--mute);font-weight:400;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>คิวบาส</h1>
+<p>ทีมแพ้ออก ชนะ 2 รอบพัก 1 เกม</p>
+<p id="msg" role="status">กำลังโหลด…</p>
+<section id="login">
+<h2>เข้าสู่ระบบ</h2>
+<p>ตั้งชื่อผู้เล่นหรือชื่อทีมของคุณ</p>
+<form id="loginForm">
+<input id="nick" maxlength="24" placeholder="ชื่อของคุณ" aria-label="ชื่อของคุณ" required>
+<button id="enter">เข้าใช้ด้วย Google</button>
+</form>
+</section>
+<section id="home" hidden>
+<p><span id="hello"></span> <button id="logout" type="button" class="ghost">ออกจากระบบ</button></p>
+<h2>สนามทั้งหมด</h2>
+<div id="courts"></div>
+<form id="courtForm" hidden>
+<input id="courtName" maxlength="30" placeholder="ชื่อสนามใหม่" aria-label="ชื่อสนามใหม่" required>
+<button id="addCourt" disabled>เพิ่มสนาม</button>
+</form>
+<h2>อันดับสัปดาห์นี้</h2>
+<ol id="rank"></ol>
+<button id="fab" type="button" aria-label="เพิ่มสนาม">+</button>
+</section>
+<section id="view" hidden>
+<button id="back" type="button" class="ghost">‹ กลับหน้าแรก</button>
+<h2 id="title">สนาม 1</h2>
+<div id="drop"></div>
+<div class="court" id="court"></div>
+<form id="form">
+<input id="name" maxlength="24" placeholder="ชื่อทีมของคุณ" aria-label="ชื่อทีม" required>
+<button id="add" disabled>ต่อคิว</button>
+</form>
+<div id="undo"></div>
+<h2 id="count">คิวถัดไป</h2>
+<ol id="list"></ol>
+</section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// 1) วางค่าจาก Firebase Console > Project settings > Your apps
+const FIREBASE_CONFIG={apiKey:"AIzaSyDhJCiIzxlWqULtWRAp5CpiGK0CGFVx6j8",authDomain:"appbasketballptech.firebaseapp.com",projectId:"appbasketballptech",appId:"1:792985058539:web:b10b2128ec95420cd592ae"};
+// 2) UID ของเจ้าของแอพ (ดูที่ Authentication > Users หลังล็อกอินครั้งแรก)
+const OWNER_UID="QkTkErQFAgUxoFjLCggYiGKY3Z93";
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const data={teams:{},courts:{},last:{},stats:{}};
+const MAX=5,WAIT=180000;
+let db=null,ready=false,busy=false,armed=null,sel=location.hash.slice(1),me='',meRef=null,uid=null,owner=false,teams=[];
+const list=c=>Object.entries(data[c]).map(([id,v])=>({...v,id}));
+const courtOf=t=>t.court||'main';
+const canJudge=c=>owner||(data.courts[c]&&data.courts[c].by===uid);
+const mineIn=t=>t.id===uid||!!(t.members&&t.members[uid]);
+const say=t=>$('msg').textContent=t;
+function week(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
+function btn(text,fn,parent,cls){const b=el('button',text,parent);b.type='button';b.className=cls||'';b.disabled=!ready||busy;b.onclick=fn;return b}
+function confirmBtn(key,text,fn,parent){btn(armed===key?'ยืนยัน'+text:text,()=>{if(armed!==key){armed=key;render();return}armed=null;fn()},parent,'ghost')}
+const body=t=>{const {id,...v}=t;return v};
+async function put(c,id,v){if(db)await db.collection(c).doc(id).set(v);else data[c][id]=v}
+async function del(c,id){if(db)await db.collection(c).doc(id).delete();else delete data[c][id]}
+async function run(fn,done){
+  if(busy)return false;
+  busy=true;render();let ok=true;
+  try{await fn();say(done)}catch(e){ok=false;say('บันทึกไม่สำเร็จ ลองอีกครั้ง หรือตรวจสอบสิทธิ์แก้ไข')}
+  busy=false;render();return ok;
+}
+const change=(t,patch,done)=>run(()=>put('teams',t.id,{...body(t),...patch}),done);
+function pick(id){sel=id;armed=null;try{history.replaceState(null,'',id?'#'+id:location.pathname+location.search)}catch(e){}say('');$('name').value=me;$('courtForm').hidden=true;render();scrollTo(0,0)}
+function win(i){
+  const w=teams[i],l=teams[1-i];
+  if(!w||!l||!canJudge(courtOf(w)))return;
+  const court=courtOf(w),wins=(w.wins||0)+1,rest=teams.slice(2);
+  const champ=wins>=2;
+  run(async()=>{
+    const stats={};
+    [w,l].forEach(t=>{const k=week()+'_'+t.id;stats[k]=data.stats[k]||null});
+    await put('last',court,{teams:{[w.id]:body(w),[l.id]:body(l)},stats,label:w.name+' ชนะ '+l.name});
+    for(const t of [w,l]){
+      const k=week()+'_'+t.id,o=data.stats[k]||{wins:0,games:0};
+      await put('stats',k,{week:week(),name:t.name,wins:o.wins+(t===w?1:0),games:o.games+1});
+    }
+    let order=w.order;
+    if(champ&&rest.length){
+      const a=rest[Math.min(1,rest.length-1)].order,b=rest[2]?rest[2].order:a+2;
+      order=(a+b)/2;
+    }
+    await put('teams',w.id,{...body(w),order,wins:champ?0:wins,here:false,called:0});
+    await del('teams',l.id);
+  },champ?w.name+' ชนะ 2 รอบ พัก แล้วกลับมาที่หัวคิว':w.name+' ชนะ อยู่ต่อ');
+}
+function undo(court){
+  const u=data.last[court];
+  if(!u||!canJudge(court))return;
+  run(async()=>{
+    for(const [id,v] of Object.entries(u.teams))await put('teams',id,{...v});
+    for(const [id,v] of Object.entries(u.stats)){if(v)await put('stats',id,{...v});else await del('stats',id)}
+    await del('last',court);
+  },'ย้อนผลล่าสุดแล้ว');
+}
+function teamBox(t,box,i){
+  const names=Object.values(t.members||{});
+  if(names.length)el('small','สมาชิก: '+names.join(', '),box);
+  const judge=canJudge(courtOf(t)),mine=mineIn(t),queued=list('teams').some(mineIn);
+  if(i<4){
+    if(t.here)el('small','เช็คอินแล้ว',box);
+    else if(t.called)el('small','ถูกเรียกแล้ว กรุณาเช็คอิน',box);
+    if(!t.here&&mine)btn('มาแล้ว',()=>change(t,{here:true},'เช็คอินแล้ว'),box);
+    if(!t.here&&judge){
+      if(!t.called)btn('เรียกคิว',()=>change(t,{called:Date.now()},'เรียก '+t.name+' แล้ว'),box,'ghost');
+      else if(Date.now()-t.called>=WAIT)btn('ข้ามคิว',()=>change(t,{order:Date.now(),called:0,wins:0},'ข้ามคิว '+t.name+' แล้ว'),box,'ghost');
+      else el('small','ข้ามได้ใน '+Math.ceil((WAIT-Date.now()+t.called)/60000)+' นาที',box);
+    }
+  }
+  if(!queued&&uid&&names.length+1<MAX)btn('เข้าทีมนี้',()=>change(t,{members:{...t.members,[uid]:me}},'เข้าทีม '+t.name+' แล้ว'),box,'ghost');
+  if(t.members&&t.members[uid])confirmBtn('quit'+t.id,'ออกจากทีม',()=>{const m={...t.members};delete m[uid];change(t,{members:m},'ออกจากทีมแล้ว')},box);
+  if(t.id===uid||judge)confirmBtn(t.id,'ออกจากคิว',()=>run(()=>del('teams',t.id),'นำ '+t.name+' ออกแล้ว'),box);
+}
+function render(){
+  const courts=[{id:'main',name:'สนาม 1'}].concat(list('courts').sort((a,b)=>a.order-b.order));
+  const now=courts.find(c=>c.id===sel),all=list('teams');
+  $('login').hidden=!!me;$('home').hidden=!me||!!now;$('view').hidden=!me||!now;
+  $('hello').textContent='สวัสดี '+me;
+  $('addCourt').disabled=!ready||busy;
+  const box=$('courts');box.textContent='';
+  courts.forEach(c=>{
+    const n=all.filter(t=>courtOf(t)===c.id).length;
+    const b=btn('',()=>pick(c.id),box);b.disabled=false;
+    el('span',c.name,b);el('small',n?n+' ทีมในคิว':'ว่าง',b);
+  });
+  const r=$('rank');r.textContent='';
+  const top=list('stats').filter(s=>s.week===week()&&s.wins).sort((a,b)=>b.wins-a.wins||a.games-b.games).slice(0,10);
+  top.forEach((s,i)=>{const li=el('li','',r);el('i',i+1,li);el('span',s.name,li);el('small','ชนะ '+s.wins+' จาก '+s.games+' เกม',li)});
+  if(!top.length)el('li','ยังไม่มีผลการแข่ง',r);
+  teams=now?all.filter(t=>courtOf(t)===now.id).sort((a,b)=>a.order-b.order):[];
+  $('title').textContent=now?now.name:'';
+  const d=$('drop');d.textContent='';
+  if(now&&now.id!=='main'&&!teams.length&&canJudge(now.id))confirmBtn('court'+now.id,'ลบสนามนี้',()=>run(async()=>{await del('courts',now.id);sel=''},'ลบสนามแล้ว'),d);
+  const c=$('court');c.textContent='';
+  [0,1].forEach(i=>{
+    const t=teams[i],s=el('div','',c);s.className='side';
+    if(!t){el('b','ว่าง',s);el('span','รอทีมมาต่อคิว',s);return}
+    el('b',t.name,s);
+    el('span',t.wins?'ชนะแล้ว '+t.wins+' รอบ':'กำลังเล่น',s);
+    if(canJudge(courtOf(t))){const w=btn('ทีมนี้ชนะ',()=>win(i),s);if(teams.length<2)w.disabled=true}
+    teamBox(t,s,i);
+  });
+  const u=$('undo');u.textContent='';
+  if(now&&data.last[now.id]&&canJudge(now.id))confirmBtn('undo','ย้อนผล: '+data.last[now.id].label,()=>undo(now.id),u);
+  const l=$('list'),next=teams.slice(2);l.textContent='';
+  $('count').textContent='คิวถัดไป ('+next.length+' ทีม)';
+  next.forEach((t,i)=>{const li=el('li','',l);el('i',i+1,li);el('span',t.name,li);teamBox(t,li,i+2)});
+  if(!next.length)el('li','ยังไม่มีทีมรอ ต่อคิวได้เลย',l);
+  const queued=all.some(mineIn);
+  $('add').disabled=!ready||busy||!uid||queued;
+  $('add').textContent=queued?'คุณมีคิวอยู่แล้ว':'ต่อคิว';
+}
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('name').value.trim();
+  if(!name||!ready||busy||!uid||list('teams').some(mineIn))return;
+  if(teams.some(t=>t.name===name)){say('มีชื่อทีมนี้ในคิวแล้ว ใช้ชื่ออื่น');return}
+  const court=data.courts[sel]?sel:'main';
+  await run(()=>put('teams',uid,{name,order:Date.now(),wins:0,court}),name+' เข้าคิวแล้ว');
+};
+$('courtForm').onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('courtName').value.trim();
+  if(!name||!ready||busy||!uid)return;
+  if(name==='สนาม 1'||list('courts').some(c=>c.name===name)){say('มีสนามชื่อนี้แล้ว');return}
+  const id='c'+Date.now().toString(36);
+  if(await run(()=>put('courts',id,{name,order:Date.now(),by:uid}),'เพิ่มสนาม '+name+' แล้ว')){$('courtName').value='';pick(id)}
+};
+async function setMe(name){
+  me=name;$('name').value=name;say('');render();
+  try{if(meRef)await meRef.set({name});else localStorage.setItem('me',name)}catch(e){say('จำชื่อไว้ไม่ได้ ครั้งหน้าต้องเข้าสู่ระบบใหม่')}
+}
+let auth=null,pending='',subs=[];
+$('loginForm').onsubmit=async e=>{
+  e.preventDefault();
+  const n=$('nick').value.trim();
+  if(!n)return;
+  if(!auth||auth.currentUser){setMe(n);return}
+  pending=n;
+  try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(err){say('เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง')}
+};
+$('logout').onclick=()=>{$('nick').value='';pick('');if(auth)auth.signOut();else setMe('')};
+$('back').onclick=()=>pick('');
+$('fab').onclick=()=>{const f=$('courtForm');f.hidden=!f.hidden;if(!f.hidden){$('courtName').focus();f.scrollIntoView({block:'center'})}};
+window.addEventListener('hashchange',()=>{sel=location.hash.slice(1);render()});
+setInterval(()=>{if(ready&&!busy)render()},15000);
+render();
+function start(){
+  if(!FIREBASE_CONFIG.apiKey){
+    uid='local';owner=true;ready=true;
+    try{me=localStorage.getItem('me')||''}catch(e){}
+    $('name').value=me;say('โหมดทดลอง: ยังไม่ได้ตั้งค่า Firebase ข้อมูลไม่ถูกบันทึกและไม่แชร์');render();return;
+  }
+  if(!window.firebase){say('โหลด Firebase ไม่ได้ ตรวจอินเทอร์เน็ตแล้วเปิดใหม่');return}
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth=firebase.auth();
+  auth.onAuthStateChanged(async user=>{
+    subs.forEach(f=>f());subs=[];ready=false;me='';uid=null;owner=false;meRef=null;
+    if(!user){say('');render();return}
+    db=firebase.firestore();uid=user.uid;owner=uid===OWNER_UID;
+    meRef=db.collection('users').doc(uid);
+    try{
+      if(pending){await setMe(pending);pending=''}
+      else{const p=await meRef.get();me=p.exists?p.data().name||'':''}
+    }catch(e){say('โหลดโปรไฟล์ไม่ได้')}
+    $('name').value=me;
+    const got=new Set();
+    subs=Object.keys(data).map(c=>db.collection(c).onSnapshot(q=>{
+      data[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));
+      got.add(c);
+      if(!ready&&got.size===4){ready=true;say('')}
+      render();
+    },()=>{ready=false;say('โหลดข้อมูลไม่ได้ ตรวจ Firestore Rules');render()}));
+    render();
+  });
+}
+start();
+})();
+</script>
+</body>
+</html>
