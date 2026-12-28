@@ -80,6 +80,13 @@ button:not(:disabled):active{transform:translateY(2px)}
 #psearch,#ssearch{width:100%;margin-bottom:.5rem}
 li.isadmin,.card.isadmin,body.admin{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='90'%3E%3Cg transform='rotate(-30 70 45)' fill='%23f26a1b' stroke='%23f26a1b'%3E%3Ctext x='70' y='52' text-anchor='middle' font-family='sans-serif' font-size='22' font-weight='700' fill-opacity='.2' stroke='none'%3EADMIN%3C/text%3E%3Cpath d='M-40 20H180M-40 70H180' stroke-opacity='.18' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E")}
 .win{margin:.75rem 0;padding:.75rem;border:2px solid #ffb37a;border-radius:14px}
+#pop{position:fixed;inset:0;z-index:20;background:#0009;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+#pop div{width:100%;max-width:22rem;background:var(--bg);border:3px solid var(--or);border-radius:24px;padding:1.5rem;text-align:center;animation:pop .25s ease-out}
+#pop span{font-size:3.5rem}
+#pop h3{margin:.25rem 0;font-size:1.5rem;color:var(--or)}
+#pop button{width:100%;margin-top:1rem}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){#pop div{animation:none}}
 </style>
 </head>
 <body>
@@ -157,6 +164,7 @@ li.isadmin,.card.isadmin,body.admin{background-image:url("data:image/svg+xml,%3C
 </section>
 <button id="me" type="button" aria-label="โปรไฟล์ของฉัน" hidden></button>
 </main>
+<div id="pop" role="alertdialog" aria-modal="true" aria-labelledby="ptitle" hidden><div><span id="picon"></span><h3 id="ptitle"></h3><p id="ptext"></p><button id="pok" type="button">รับทราบ</button></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -186,10 +194,22 @@ const left=g=>g.end?Math.max(0,g.end-Date.now()):g.left;
 let ac=null,lock=null,locking=false,turn='',hit='',gname='',sw=null;
 function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
 document.addEventListener('pointerdown',unlock);
-function beep(n){
-  if(navigator.vibrate)navigator.vibrate([400,200,400]);
+const SOUNDS={turn:[523,659,784,1047],win:[784,988,1175,988,1568],end:[880,660,880,660,440]};
+function chime(kind){
+  if(navigator.vibrate)navigator.vibrate([250,120,250,120,400]);
   if(!ac)return;
-  for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.7;o.type='square';o.frequency.value=440;g.gain.value=.35;o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.5)}
+  SOUNDS[kind].forEach((f,i)=>{
+    const t=ac.currentTime+i*.18;
+    [[1,.3],[2,.08]].forEach(([m,v])=>{
+      const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;
+      g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.8);
+      o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.85);
+    });
+  });
+}
+function popup(kind,icon,title,text){
+  chime(kind);$('picon').textContent=icon;$('ptitle').textContent=title;$('ptext').textContent=text;
+  $('pop').hidden=false;$('pok').focus();
 }
 async function awake(on){
   if(!navigator.wakeLock||locking)return;
@@ -211,7 +231,7 @@ function alertTurn(){
   turn=key;
   if(!stage)return;
   const text=stage+' ('+data.courts[courtOf(mine)].name+')';
-  say(text);beep(2);
+  say(text);popup('turn','🏀',stage,'ทีม '+mine.name+' สนาม '+data.courts[courtOf(mine)].name);
   try{if(Notification.permission==='granted'){if(sw&&sw.active)sw.showNotification(text).catch(()=>{});else new Notification(text)}}catch(e){}
 }
 function paint(){
@@ -219,7 +239,7 @@ function paint(){
   if(!clock)return;
   const ms=left(game),n=Math.ceil(ms/1000);
   clock.textContent=ms?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):'หมดเวลา';
-  if(!ms&&game.end&&buzzed!==game.end){buzzed=game.end;if(Date.now()-game.end<5000)beep(3)}
+  if(!ms&&game.end&&buzzed!==game.end){buzzed=game.end;if(Date.now()-game.end<5000)popup('end','⏰','หมดเวลา!','เวลาการแข่งขันจบแล้ว')}
 }
 async function log(text){
   if(!admin())return;
@@ -271,7 +291,7 @@ function renderBoard(now){
   if(target&&pts[i]>=target&&pts[0]!==pts[1]){
     const d=el('div','',b);d.className='win';el('b',teams[i].name+' ถึง '+target+' แต้มแล้ว ',d);
     if(canWin())confirmBtn('target'+key,'บันทึกว่าชนะ',()=>win(i),d);
-    if(hit!==key){hit=key;beep(2)}
+    if(hit!==key){hit=key;popup('win','🏆',teams[i].name+' ถึงแต้มชนะ','ได้ '+pts[i]+' แต้ม รอยืนยันผล')}
   }
   el('small',keeper&&!admin()?'คุณเป็นผู้นับคะแนนเกมนี้':teams[2]?'ผู้นับคะแนน: ทีม '+teams[2].name:'ยังไม่มีคิวถัดไป ให้แอดมินนับคะแนน',b);
 }
@@ -555,7 +575,8 @@ $('loginForm').onsubmit=async e=>{
 $('logout').onclick=()=>{$('nick').value='';pick('');if(auth)auth.signOut();else{me='';render()}};
 $('me').onclick=()=>go('profile');
 $('toAdmin').onclick=()=>go('admin');
-$('notify').onclick=async()=>{unlock();beep(1);try{say(await Notification.requestPermission()==='granted'?'เปิดแจ้งเตือนแล้ว':'ไม่ได้รับอนุญาตแจ้งเตือน จะเตือนด้วยเสียงในหน้านี้')}catch(e){say('เครื่องนี้จะเตือนด้วยเสียงในหน้านี้')}};
+$('notify').onclick=async()=>{unlock();popup('turn','🔔','ทดสอบแจ้งเตือน','เสียงและข้อความจะขึ้นแบบนี้');try{say(await Notification.requestPermission()==='granted'?'เปิดแจ้งเตือนแล้ว':'ไม่ได้รับอนุญาตแจ้งเตือน จะเตือนด้วยเสียงในหน้านี้')}catch(e){say('เครื่องนี้จะเตือนด้วยเสียงในหน้านี้')}};
+$('pok').onclick=()=>$('pop').hidden=true;
 $('toStats').onclick=()=>openStats('');
 $('sback').onclick=()=>viewing?openStats(''):go('');
 document.querySelectorAll('.home').forEach(b=>b.onclick=()=>go(''));
