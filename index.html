@@ -175,6 +175,10 @@ button.ghost{background:#fff;color:#22201e;border:1px solid #d8d2cd;font-weight:
 <button id="me" type="button" aria-label="โปรไฟล์ของฉัน" hidden></button>
 </main>
 <div id="pop" role="alertdialog" aria-modal="true" aria-labelledby="ptitle" hidden><div><span id="picon"></span><h3 id="ptitle"></h3><p id="ptext"></p><button id="pok" type="button">รับทราบ</button></div></div>
+<script>
+addEventListener('error',e=>{const m=document.getElementById('msg');if(m)m.textContent='พบปัญหา: '+(e.message||'โหลดไม่ได้ '+(e.target.src||''))},true);
+addEventListener('unhandledrejection',e=>{const m=document.getElementById('msg');if(m)m.textContent='พบปัญหา: '+((e.reason&&e.reason.message)||e.reason)});
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -321,10 +325,4 @@ function openStats(id){viewing=id;find='';go('stats')}
 const link=(e,id)=>{e.classList.add('link');e.tabIndex=0;e.onclick=()=>openStats(id);e.onkeydown=k=>{if(k.key==='Enter')openStats(id)}};
 function search(box,ul,id){
   const i=document.createElement('input');i.id=id;i.value=find;i.placeholder='ค้นหาชื่อผู้เล่น';i.setAttribute('aria-label',i.placeholder);
-  const f=()=>{find=i.value;[...ul.children].forEach(li=>li.hidden=!li.textContent.toLowerCase().includes(find.trim().toLowerCase()))};
-  i.oninput=f;box.insertBefore(i,ul);f();
-}
-const players_=()=>list('users').filter(u=>u.name).sort((a,b)=>a.name.localeCompare(b.name,'th'));
-function renderStats(){
-  const box=$('sbox'),typing=document.activeElement&&document.activeElement.id==='ssearch';box.textContent='';
-  const u=players_().find(u=>
+  const f=()=>{find=i.value;[...ul.children].forEach(li=>li.hidden=!li.textContent.toLowerCase().includes(find.trim
