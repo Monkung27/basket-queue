@@ -96,6 +96,49 @@ button.ghost{background:#fff;color:#22201e;border:1px solid #d8d2cd;font-weight:
 #acourts label input{flex:none;width:6rem}
 #qr{position:fixed;inset:0;z-index:30;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
 #qrbox{background:#fff;padding:16px;border-radius:16px}
+#mix{margin-top:1rem;border:2px solid var(--line);border-radius:14px;padding:.75rem}
+#mix summary{font-weight:700;cursor:pointer}
+#names{width:100%;margin:.5rem 0;font:inherit;padding:.5rem;border-radius:8px;background:var(--bg);color:var(--text)}
+#size{font:inherit;min-height:44px;margin-right:.5rem}
+/* theme */
+:root{--bg:#f4f5f8;--card:#fff;--text:#152038;--mute:#5c6579;--line:#dfe2ea;--soft:#f8f9fb;--or:#c94f08;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1420;--card:#19202f;--text:#eef1f7;--mute:#a3acc0;--line:#2d374b;--soft:#202839;--or:#f47b2a;--on:#1a0e04}}
+:root[data-theme="dark"]{--bg:#0f1420;--card:#19202f;--text:#eef1f7;--mute:#a3acc0;--line:#2d374b;--soft:#202839;--or:#f47b2a;--on:#1a0e04}
+body.admin{background-image:none}
+header{background:#14213d;color:#fff;border-radius:14px;border-bottom:5px solid #e8630f;box-shadow:0 6px 18px #14213d33}
+header:after{box-shadow:none;border-color:#ffffff22}
+header h1{font-size:2rem;color:#fff}
+header p{color:#d5dbea}
+h2{font-size:1.05rem;border-left-width:3px}
+button{border:1px solid transparent;border-radius:10px;box-shadow:0 1px 3px #0002;font-weight:600}
+button.ghost{background:var(--card);color:var(--text);border-color:var(--line)}
+input,#names,#size{background:var(--card);border-color:var(--line);border-radius:10px}
+#courts button{background:var(--card);color:var(--text);border:1px solid var(--line);border-top:4px solid var(--or);border-radius:14px;box-shadow:0 3px 10px #14213d14}
+.court{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--or);border-radius:14px;box-shadow:0 3px 12px #14213d14}
+.court:before{border-color:var(--line);border-width:1px}
+#board{background:#14213d;border-radius:14px}
+#list li,#rank li,#people li,#acourts li,#picker li,#plist li,#mix{background:var(--card);border-radius:12px;box-shadow:0 1px 4px #14213d0f}
+#me{background:var(--card)}
+#list li hr{flex-basis:100%;margin:0;border:0}
+#names{box-sizing:border-box;display:block}
+#list .drag{margin-left:auto;width:44px;padding:0;border-radius:50%;background:var(--soft);color:var(--or);border:2px solid var(--or);touch-action:none;cursor:grab}
+#list li.moving{border:2px solid var(--or);box-shadow:0 10px 24px #0004}
+#toStats,#home .qrbtn{width:calc(50% - .3rem);margin-top:1rem}
+#notify{width:100%;margin-top:.75rem}
+.shot{margin:.75rem 0;padding:.5rem;border:1px solid #ffffff33;border-radius:12px}
+.shotnum{font-size:2.8rem;font-weight:700;color:#ffd166;font-variant-numeric:tabular-nums}
+.ev{margin:.75rem 0;text-align:left;border:1px solid #ffffff33;border-radius:12px;padding:.6rem}
+.ev small{margin-top:.3rem}
+.ev select{width:100%;font:inherit;min-height:44px;margin-top:.5rem;border-radius:10px}
+#close details{margin-top:1rem}
+#close li span{min-width:6rem}
+#toss{position:fixed;inset:0;z-index:30;background:#0b1020ee;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1.5rem;text-align:center}
+#toss p{color:#d5dbea}
+#toss>div{perspective:700px}
+.coin{position:relative;width:9rem;height:9rem;transform-style:preserve-3d;animation:flip 2.5s cubic-bezier(.2,.7,.3,1) forwards}
+.coin span{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:700;background:#f5b82e;color:#3b2600;border:8px double #8a5b00;backface-visibility:hidden}
+.coin span+span{transform:rotateX(180deg);background:#cfd5e0}
+@keyframes flip{50%{translate:0 -6rem}to{transform:rotateX(var(--end));translate:0 0}}
 </style>
 </head>
 <body>
@@ -139,6 +182,10 @@ button.ghost{background:#fff;color:#22201e;border:1px solid #d8d2cd;font-weight:
 <button id="add">ต่อคิว</button>
 </form>
 <form id="gform"><input id="gteam" maxlength="24" placeholder="ชื่อเพื่อนหรือทีมอื่น" aria-label="ชื่อเพื่อนหรือทีมอื่น" required><button id="gadd">เพิ่มเข้าคิว</button></form>
+<details id="mix"><summary>🎲 สุ่มจับทีม</summary>
+<textarea id="names" rows="5" placeholder="พิมพ์ชื่อ บรรทัดละ 1 คน" aria-label="รายชื่อ"></textarea>
+<label>คนต่อทีม <select id="size"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<button id="mixbtn" type="button">สุ่มแล้วเข้าคิว</button></details>
 <div id="undo"></div>
 <h2 id="count"></h2>
 <ol id="list"></ol>
@@ -162,6 +209,7 @@ button.ghost{background:#fff;color:#22201e;border:1px solid #d8d2cd;font-weight:
 <input id="aname" maxlength="30" placeholder="ชื่อสนามใหม่" aria-label="ชื่อสนามใหม่" required>
 <button>เพิ่มสนาม</button>
 </form>
+<div id="close"></div>
 <h2>แอดมิน</h2>
 <ul id="people"></ul>
 <h2>อันดับ</h2>
@@ -198,7 +246,8 @@ const MAX=5,WAIT=180000;
 let db=null,auth=null,ready=false,busy=false,armed=null,sel=location.hash.slice(1),page='',me='',photo='',draft='',meRef=null,uid=null,owner=false,teams=[],pending='',subs=[];
 const list=c=>Object.entries(data[c]).map(([id,v])=>({...v,id}));
 const courtOf=t=>t.court||'main';
-const live=()=>list('teams').filter(t=>data.courts[courtOf(t)]);
+const day=()=>new Date().toDateString();
+const live=()=>list('teams').filter(t=>data.courts[courtOf(t)]&&new Date(t.order).toDateString()===day());
 const admin=()=>owner||!!data.admins[uid];
 const canJudge=()=>admin();
 const canWin=()=>admin()||!!(teams[2]&&mineIn(teams[2]));
@@ -237,8 +286,8 @@ async function awake(on){
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(x=>sw=x).catch(()=>{});
 function alertTurn(){
   const mine=live().find(mineIn);
-  if(!mine){turn='';return}
-  const pos=live().filter(t=>courtOf(t)===courtOf(mine)).sort((a,b)=>a.order-b.order).findIndex(t=>t.id===mine.id);
+  if(!mine||mine.paused){turn='';return}
+  const pos=live().filter(t=>courtOf(t)===courtOf(mine)&&!t.paused).sort((a,b)=>a.order-b.order).findIndex(t=>t.id===mine.id);
   const stage=pos<2?'ถึงคิวลงสนามแล้ว':pos===2?'คิวถัดไปคือทีมคุณ เตรียมตัว':'';
   const key=mine.id+stage;
   if(key===turn)return;
@@ -249,6 +298,8 @@ function alertTurn(){
   try{if(Notification.permission==='granted'){if(sw&&sw.active)sw.showNotification(text).catch(()=>{});else new Notification(text)}}catch(e){}
 }
 function paint(){
+  if(shotEl&&shot){const ms=shot.end?Math.max(0,shot.end-Date.now()):shot.left;shotEl.textContent=Math.ceil(ms/1000);
+    if(!ms&&shot.end&&shotBuzz!==shot.end){shotBuzz=shot.end;if(Date.now()-shot.end<3000)chime('end')}}
   awake(!!(clock&&!$('view').hidden&&game.end&&left(game)));
   if(!clock)return;
   const ms=left(game),n=Math.ceil(ms/1000);
@@ -262,397 +313,4 @@ async function log(text){
 }
 const courtName=id=>(data.courts[id]||{}).name||'';
 function renderLogs(){
-  const box=$('logs'),typing=document.activeElement&&document.activeElement.id==='lsearch';box.textContent='';
-  if(!owner)return;
-  el('h2','ประวัติคำสั่งแอดมิน',box);const ul=el('ul','',box);
-  list('logs').sort((a,b)=>b.at-a.at).slice(0,200).forEach(x=>{const li=el('li','',ul),d=el('span',x.text,li);el('small',x.name+' · '+new Date(x.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'medium'}),d);el('small','ID: '+x.uid,d)});
-  search(box,ul,'lsearch');$('lsearch').placeholder='ค้นหาชื่อ ไอดี หรือคำสั่ง';
-  if(!ul.children.length)el('li','ยังไม่มีประวัติ',ul);
-  if(typing)$('lsearch').focus();
-}
-async function saveGame(court,g){
-  try{await put('games',court,g);if(!db)render()}catch(e){say('บันทึกคะแนนหรือเวลาไม่สำเร็จ')}
-}
-async function score(court,g,id,d){
-  log('คะแนน '+((data.teams[id]||{}).name||id)+' '+(d>0?'+':'')+d+' สนาม '+courtName(court));
-  const old=data.games[court];
-  if(db&&old&&old.key===g.key){
-    try{await db.collection('games').doc(court).set({s:{[id]:firebase.firestore.FieldValue.increment(d)}},{merge:true})}catch(e){say('บันทึกคะแนนไม่สำเร็จ')}
-  }else await saveGame(court,{...g,s:{...g.s,[id]:Math.max(0,(g.s[id]||0)+d)}});
-}
-function renderBoard(now){
-  const b=$('board');b.textContent='';clock=null;b.hidden=!now||teams.length<2;
-  if(b.hidden)return;
-  const key=teams[0].id+'_'+teams[1].id,old=data.games[now.id];
-  const g=old&&old.key===key?{s:{},end:0,left:DUR,...old}:{key,s:{},end:0,left:DUR};
-  const keeper=admin()||!!(teams[2]&&mineIn(teams[2]));
-  game=g;clock=el('div','',b);clock.className='clock';paint();
-  const row=el('div','',b);row.className='scores';
-  teams.slice(0,2).forEach(t=>{
-    const c=el('div','',row),n=g.s[t.id]||0;el('span',t.name,c);el('strong',n,c);
-    if(keeper){btn('−1',()=>score(now.id,g,t.id,-1),c).disabled=n<1;[1,2,3].forEach(d=>btn('+'+d,()=>score(now.id,g,t.id,d),c))}
-  });
-  if(keeper){
-    const c=el('div','',b);c.className='tools';
-    btn(g.end&&left(g)?'หยุดเวลา':'เริ่มเวลา',()=>(log((g.end&&left(g)?'หยุดเวลา':'เริ่มเวลา')+' สนาม '+now.name),saveGame(now.id,g.end&&left(g)?{...g,left:left(g),end:0}:{...g,end:Date.now()+(left(g)||DUR)})),c);
-    btn('รีเซ็ตเวลา',()=>(log('รีเซ็ตเวลา สนาม '+now.name),saveGame(now.id,{...g,end:0,left:DUR})),c);
-    if(!g.end)[-1,1].forEach(d=>btn((d>0?'+':'−')+'1 นาที',()=>(log((d>0?'เพิ่ม':'ลด')+'เวลา 1 นาที สนาม '+now.name),saveGame(now.id,{...g,left:Math.max(60000,g.left+d*60000)})),c));
-  }
-  const target=now.target||0;
-  if(admin())btn('แต้มชนะ: '+(target||'ไม่กำหนด'),()=>run(()=>put('courts',now.id,{...body(now),target:{0:11,11:15,15:21,21:0}[target]??0}),'เปลี่ยนแต้มชนะ สนาม '+now.name),b,'ghost');
-  else if(target)el('small','แต้มชนะ: '+target,b);
-  const pts=teams.slice(0,2).map(t=>g.s[t.id]||0),i=pts[0]>pts[1]?0:1;
-  if(target&&pts[i]>=target&&pts[0]!==pts[1]){
-    const d=el('div','',b);d.className='win';el('b',teams[i].name+' ถึง '+target+' แต้มแล้ว ',d);
-    if(canWin())confirmBtn('target'+key,'บันทึกว่าชนะ',()=>win(i),d);
-    if(hit!==key){hit=key;popup('win','🏆',teams[i].name+' ถึงแต้มชนะ','ได้ '+pts[i]+' แต้ม รอยืนยันผล')}
-  }
-  el('small',keeper&&!admin()?'คุณเป็นผู้นับคะแนนเกมนี้':teams[2]?'ผู้นับคะแนน: ทีม '+teams[2].name:'ยังไม่มีคิวถัดไป ให้แอดมินนับคะแนน',b);
-}
-function person(u,parent){
-  const li=el('li','',parent);av(u.photo,u.name,li);
-  el('small','#'+u.id.slice(-4),el('span',u.name,li));
-  return li;
-}
-const isAdm=id=>id===OWNER_UID||!!data.admins[id]||(!db&&owner&&id===uid);
-function tally(id,thisWeek){
-  const t={games:0,wins:0,pg:0,pf:0,pa:0};
-  list('stats').filter(s=>s.uid===id&&(!thisWeek||s.week===week())).forEach(s=>Object.keys(t).forEach(k=>t[k]+=s[k]||0));
-  return t;
-}
-const brief=id=>{const t=tally(id);return t.games?'ลงเล่น '+t.games+' เกม ชนะ '+t.wins:'ยังไม่เคยลงเล่น'};
-function openStats(id){viewing=id;find='';go('stats')}
-const link=(e,id)=>{e.classList.add('link');e.tabIndex=0;e.onclick=()=>openStats(id);e.onkeydown=k=>{if(k.key==='Enter')openStats(id)}};
-function search(box,ul,id){
-  const i=document.createElement('input');i.id=id;i.value=find;i.placeholder='ค้นหาชื่อผู้เล่น';i.setAttribute('aria-label',i.placeholder);
-  const f=()=>{find=i.value;[...ul.children].forEach(li=>li.hidden=!li.textContent.toLowerCase().includes(find.trim().toLowerCase()))};
-  i.oninput=f;box.insertBefore(i,ul);f();
-}
-const players_=()=>list('users').filter(u=>u.name).sort((a,b)=>a.name.localeCompare(b.name,'th'));
-function renderStats(){
-  const box=$('sbox'),typing=document.activeElement&&document.activeElement.id==='ssearch';box.textContent='';
-  const u=players_().find(u=>u.id===viewing);
-  if(!u){
-    el('h2','สถิติรายคน',box);const ul=el('ul','',box);ul.id='plist';
-    players_().forEach(p=>{const li=person(p,ul);el('small',brief(p.id),li);link(li,p.id)});
-    search(box,ul,'ssearch');if(typing)$('ssearch').focus();return;
-  }
-  const c=el('div','',box);c.className='card'+(isAdm(u.id)?' isadmin':'');
-  av(u.photo,u.name,c,'big');el('h2',u.name,c);el('small','#'+u.id.slice(-4)+(isAdm(u.id)?' แอดมิน':''),c);
-  [['สัปดาห์นี้',true],['สถิติรวม',false]].forEach(([title,w])=>{
-    const t=tally(u.id,w),g=el('div','',(el('h2',title,box),box));g.className='grid';
-    const avg=v=>t.pg?(v/t.pg).toFixed(1):'–';
-    [['เกม',t.games],['ชนะ',t.wins],['แพ้',t.games-t.wins],['อัตราชนะ',t.games?Math.round(t.wins*100/t.games)+'%':'–'],['แต้มทีมเฉลี่ย',avg(t.pf)],['เสียเฉลี่ย',avg(t.pa)]].forEach(([k,v])=>{const d=el('div','',g);el('b',v,d);el('small',k,d)});
-  });
-}
-function renderPicker(all){
-  const box=$('picker'),guesting=document.activeElement&&document.activeElement.id==='guest',typing=document.activeElement&&document.activeElement.id==='psearch';box.textContent='';
-  const t=all.find(t=>t.id===picking);
-  if(!t||!(t.id===uid||admin())||Object.keys(t.members||{}).length+1>=MAX)return;
-  el('h2','เพิ่มเพื่อนเข้าทีม '+t.name,box);
-  const ul=el('ul','',box),taken=new Set(all.flatMap(x=>[x.id,...Object.keys(x.members||{})]));
-  const free=list('users').filter(u=>u.name&&!taken.has(u.id)).sort((a,b)=>a.name.localeCompare(b.name,'th'));
-  free.forEach(u=>btn('เพิ่ม',()=>change(t,{members:{...t.members,[u.id]:{name:u.name,photo:u.photo||''}}},'เพิ่ม '+u.name+' แล้ว'),(()=>{const li=person(u,ul);el('small',brief(u.id),li);return li})()));
-  if(!free.length)el('li','ไม่มีผู้เล่นว่าง เพื่อนต้องเข้าสู่ระบบก่อน',ul);
-  search(box,ul,'psearch');if(typing)$('psearch').focus();
-  if(admin()){
-    const i=el('input','',box);i.id='guest';i.maxLength=24;i.value=gname;i.placeholder='ชื่อผู้เล่นขาจร';i.setAttribute('aria-label',i.placeholder);i.oninput=()=>gname=i.value;
-    btn('เพิ่มขาจร',()=>{const name=gname.trim();if(!name)return;gname='';i.blur();change(t,{members:{...t.members,['guest_'+Date.now().toString(36)]:{name:name+' (ขาจร)',photo:''}}},'เพิ่ม '+name+' แล้ว')},box);
-    if(guesting)i.focus();
-  }
-  btn('ปิดรายชื่อ',()=>{picking='';find='';render()},box,'ghost');
-}
-const mineIn=t=>t.id===uid||!!(t.members&&t.members[uid]);
-const info=m=>typeof m==='string'?{name:m}:m;
-const say=t=>$('msg').textContent=t;
-const body=t=>{const {id,...v}=t;return v};
-function week(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
-function av(pic,name,parent,cls){
-  const e=el(pic?'img':'u',pic?'':(String(name||'?').replace(/^[เแโใไ]/,'')[0]||'?'),parent);
-  e.className='av '+(cls||'');
-  if(pic){e.src=pic;e.alt=name||'';e.referrerPolicy='no-referrer'}
-  return e;
-}
-function btn(text,fn,parent,cls){const b=el('button',text,parent);b.type='button';b.className=cls||'';b.disabled=!ready||busy;b.onclick=fn;return b}
-function confirmBtn(key,text,fn,parent){btn(armed===key?'ยืนยัน'+text:text,()=>{document.activeElement.blur();if(armed!==key){armed=key;render();return}armed=null;fn()},parent,'ghost')}
-async function put(c,id,v){if(db)await db.collection(c).doc(id).set(v);else data[c][id]=v}
-async function del(c,id){if(db)await db.collection(c).doc(id).delete();else delete data[c][id]}
-async function run(fn,done){
-  if(busy||!ready)return false;
-  busy=true;render();let ok=true;
-  try{await fn();say(done);if(!/^(เช็คอิน|เข้าทีม|ออกจากทีม|บันทึกโปรไฟล์)|เข้าคิวแล้ว$/.test(done))await log(done)}catch(e){ok=false;say('บันทึกไม่สำเร็จ ลองอีกครั้ง หรือตรวจสอบ Firestore Rules')}
-  busy=false;render();return ok;
-}
-const change=(t,patch,done)=>run(()=>put('teams',t.id,{...body(t),...patch}),done);
-function go(p){
-  page=p;armed=null;picking='';say('');
-  if(p==='profile'){$('pname').value=me;$('file').value='';draft=photo;preview()}
-  render();scrollTo(0,0);
-}
-function pick(id){sel=id;try{history.replaceState(null,'',id?'#'+id:location.pathname+location.search)}catch(e){}$('name').value=me;$('courtForm').hidden=true;go('')}
-function preview(){$('pv').textContent='';av(draft,$('pname').value||me,$('pv'),'big')}
-function win(i){
-  const w=teams[i],l=teams[1-i];
-  if(!w||!l||!canWin())return;
-  const court=courtOf(w),wins=(w.wins||0)+1,rest=teams.slice(2),need=(data.courts[court]||{}).rounds||2,champ=wins>=need;
-  run(async()=>{
-    const hid='h'+Date.now().toString(36)+uid.slice(0,4),stats={},g=data.games[court]||null,sc=g&&g.key===teams[0].id+'_'+teams[1].id?g.s:null,ps=[w,l].flatMap(t=>players(t).filter(real).map(p=>({...p,won:t===w,team:t.id,other:(t===w?l:w).id})));
-    ps.forEach(p=>{const k=week()+'_'+p.id;stats[k]=data.stats[k]||null});
-    await put('last',court,{teams:{[w.id]:body(w),[l.id]:body(l)},stats,game:g,label:w.name+' ชนะ '+l.name,hid});
-    await put('history',hid,{court,at:Date.now(),win:w.name,lose:l.name,score:sc?(sc[w.id]||0)+'-'+(sc[l.id]||0):'',by:me});
-    for(const p of ps){
-      const k=week()+'_'+p.id,o=data.stats[k]||{wins:0,games:0};
-      await put('stats',k,{week:week(),uid:p.id,name:p.name,wins:o.wins+(p.won?1:0),games:o.games+1,pg:(o.pg||0)+(sc?1:0),pf:(o.pf||0)+(sc?sc[p.team]||0:0),pa:(o.pa||0)+(sc?sc[p.other]||0:0)});
-    }
-    if(g)await del('games',court);
-    let order=w.order;
-    if(champ&&rest.length){
-      const a=rest[Math.min(1,rest.length-1)].order,b=rest[2]?rest[2].order:a+2;
-      order=(a+b)/2;
-    }
-    await put('teams',w.id,{...body(w),order,wins:champ?0:wins,here:false,called:0});
-    await put('teams',l.id,{...body(l),order:Date.now(),wins:0,here:false,called:0});
-  },champ?w.name+' ชนะ '+need+' รอบ เป็นแชมป์ พักแล้วกลับมา':w.name+' ชนะ อยู่ต่อ');
-}
-function undo(court){
-  const u=data.last[court];
-  if(!u||!canJudge(court))return;
-  run(async()=>{
-    for(const [id,v] of Object.entries(u.teams))await put('teams',id,{...v});
-    for(const [id,v] of Object.entries(u.stats)){if(v)await put('stats',id,{...v});else await del('stats',id)}
-    if(u.game)await put('games',court,{...u.game});
-    if(u.hid)await del('history',u.hid);
-    await del('last',court);
-  },'ย้อนผลล่าสุด: '+u.label);
-}
-async function clearCourt(id){
-  for(const t of list('teams').filter(t=>courtOf(t)===id))await del('teams',t.id);
-  if(data.last[id])await del('last',id);
-  if(data.games[id])await del('games',id);
-}
-async function addCourt(input){
-  const name=input.value.trim();
-  if(!name||!admin())return;
-  if(list('courts').some(c=>c.name===name)){say('มีสนามชื่อนี้แล้ว');return}
-  const id='c'+Date.now().toString(36);
-  if(await run(()=>put('courts',id,{name,order:Date.now(),by:uid}),'เพิ่มสนาม '+name+' แล้ว')){input.value='';return id}
-}
-function teamBox(t,box,i){
-  const members=Object.entries(t.members||{}).map(([id,m])=>({...info(m),...data.users[id],id}));
-  if(t.captain)el('small','หัวหน้าทีม: '+t.captain,box);
-  members.forEach(m=>{const d=el('div','',box);d.className='who';av(m.photo,m.name,d);el('small',m.name,d);
-    if(t.id===uid||admin())confirmBtn('rm'+m.id,'เอาออก',()=>{const x={...t.members};delete x[m.id];change(t,{members:x},'เอา '+m.name+' ออกแล้ว')},d)});
-  const judge=canJudge(courtOf(t)),queued=live().some(mineIn);
-  if(i<4){
-    if(t.here)el('small','เช็คอินแล้ว',box);
-    else if(t.called)el('small','ถูกเรียกแล้ว กรุณาเช็คอิน',box);
-    if(!t.here&&mineIn(t))btn('มาแล้ว',()=>change(t,{here:true},'เช็คอินแล้ว'),box);
-    if(!t.here&&judge){
-      if(!t.called)btn('เรียกคิว',()=>change(t,{called:Date.now()},'เรียก '+t.name+' แล้ว'),box,'ghost');
-      else if(Date.now()-t.called>=WAIT)btn('ข้ามคิว',()=>change(t,{order:Date.now(),called:0,wins:0},'ข้ามคิว '+t.name+' แล้ว'),box,'ghost');
-      else el('small','ข้ามได้ใน '+Math.ceil((WAIT-Date.now()+t.called)/60000)+' นาที',box);
-    }
-  }
-  if(!queued&&uid&&members.length+1<MAX)btn('เข้าทีมนี้',()=>change(t,{members:{...t.members,[uid]:{name:me,photo}}},'เข้าทีม '+t.name+' แล้ว'),box,'ghost');
-  if((t.id===uid||admin())&&members.length+1<MAX)btn('+ เพิ่มเพื่อน',()=>{picking=t.id;find='';render();$('picker').scrollIntoView()},box,'ghost');
-  if(t.members&&t.members[uid])confirmBtn('quit'+t.id,'ออกจากทีม',()=>{const m={...t.members};delete m[uid];change(t,{members:m},'ออกจากทีมแล้ว')},box);
-  if(t.id===uid||t.by===uid||judge)confirmBtn(t.id,'ออกจากคิว',()=>run(()=>del('teams',t.id),'นำ '+t.name+' ออกแล้ว'),box);
-}
-function renderAdmin(courts,all){
-  const box=$('acourts');
-  if(box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
-  box.textContent='';
-  courts.forEach(c=>{
-    const li=el('li','',box),input=el('input','',li);
-    input.value=c.name;input.maxLength=30;input.setAttribute('aria-label','ชื่อสนาม');
-    const num=(text,v,min)=>{const l=el('label',text,li),i=el('input','',l);i.type='number';i.inputMode='numeric';i.min=min;i.value=v;return i};
-    const tg=num('แต้มชนะ (0 = ไม่กำหนด)',c.target||0,0),rd=num('ชนะกี่รอบเป็นแชมป์',c.rounds||2,1);
-    btn('บันทึกสนาม',()=>{const name=input.value.trim(),target=Math.max(0,parseInt(tg.value)||0),rounds=Math.max(1,parseInt(rd.value)||2);document.activeElement.blur();if(name)run(()=>put('courts',c.id,{...body(c),name,target,rounds}),'ตั้งค่าสนาม '+name+': แต้มชนะ '+(target||'ไม่กำหนด')+', แชมป์เมื่อชนะ '+rounds+' รอบ')},li);
-    confirmBtn('clear'+c.id,'ล้างคิว ('+all.filter(t=>courtOf(t)===c.id).length+')',()=>run(()=>clearCourt(c.id),'ล้างคิวสนาม '+c.name),li);
-    confirmBtn('del'+c.id,'ลบสนาม',()=>run(async()=>{await clearCourt(c.id);await del('courts',c.id)},'ลบสนาม '+c.name),li);
-  });
-  const p=$('people');p.textContent='';
-  list('users').filter(u=>u.name).forEach(u=>{
-    const li=person(u,p),is=!!data.admins[u.id];
-    if(isAdm(u.id))li.className='isadmin';
-    if(u.id===OWNER_UID)el('small','เจ้าของแอป',li);
-    else if(!is)confirmBtn('adm'+u.id,'ตั้งเป็นแอดมิน',()=>run(()=>put('admins',u.id,{name:u.name}),'เพิ่มแอดมิน '+u.name+' ('+u.id+')'),li);
-    else if(owner)confirmBtn('adm'+u.id,'ถอนแอดมิน',()=>run(()=>del('admins',u.id),'ถอนแอดมิน '+u.name+' ('+u.id+')'),li);
-    else el('small','แอดมิน',li);
-  });
-  const r=$('arank');r.textContent='';
-  confirmBtn('rank','ล้างอันดับสัปดาห์นี้',()=>run(async()=>{for(const s of list('stats').filter(s=>s.week===week()))await del('stats',s.id)},'ล้างอันดับแล้ว'),r);
-}
-function render(){
-  const courts=list('courts').sort((a,b)=>a.order-b.order),now=courts.find(c=>c.id===sel),all=live();
-  if(page==='admin'&&!admin())page='';
-  const view=!me?'login':page||(now?'view':'home');
-  ['login','home','view','profile','admin','stats'].forEach(v=>$(v).hidden=v!==view);
-  $('me').hidden=!me||view==='profile';
-  $('me').textContent='';av(photo,me,$('me'));
-  $('toAdmin').hidden=!admin();$('fab').hidden=!admin();
-  if(!admin())$('courtForm').hidden=true;
-  document.body.classList.toggle('admin',!!me&&admin());
-  $('empty').textContent=admin()?'ยังไม่มีสนาม กด + เพื่อเพิ่ม':'ยังไม่มีสนาม รอแอดมินเพิ่ม';
-  $('empty').hidden=!ready||courts.length>0;
-  const box=$('courts');box.textContent='';
-  courts.forEach(c=>{
-    const n=all.filter(t=>courtOf(t)===c.id).length;
-    const b=btn('',()=>pick(c.id),box);b.disabled=false;
-    el('span',c.name,b);el('small',n?n+' ทีมในคิว':'ว่าง',b);
-  });
-  const r=$('rank');r.textContent='';
-  const top=list('stats').filter(s=>s.week===week()&&s.uid&&s.wins).sort((a,b)=>b.wins-a.wins||a.games-b.games).slice(0,10);
-  top.forEach((s,i)=>{const li=el('li','',r);el('i',i+1,li);const p=data.users[s.uid]||{};av(p.photo,p.name||s.name,li);el('span',p.name||s.name,li);el('small','ชนะ '+s.wins+' จาก '+s.games+' เกม',li);link(li,s.uid);if(isAdm(s.uid))li.className+=' isadmin'});
-  if(!top.length)el('li','ยังไม่มีผลการแข่ง',r);
-  if(view==='admin'){renderAdmin(courts,all);renderLogs()}
-  if(view==='stats')renderStats();
-  teams=now?all.filter(t=>courtOf(t)===now.id).sort((a,b)=>a.order-b.order):[];
-  $('title').textContent=now?now.name:'';
-  const d=$('drop');d.textContent='';
-  if(now&&!teams.length&&canJudge(now.id))confirmBtn('court'+now.id,'ลบสนามนี้',()=>run(async()=>{await del('courts',now.id);sel=''},'ลบสนาม '+now.name),d);
-  const c=$('court');c.textContent='';
-  [0,1].forEach(i=>{
-    const t=teams[i],s=el('div','',c);s.className='side';
-    if(!t){el('b','ว่าง',s);el('small','รอทีมมาต่อคิว',s);return}
-    av(t.photo,t.captain||t.name,s,'big');
-    el('b',t.name,s);
-    el('small',t.wins?'ชนะแล้ว '+t.wins+' รอบ':'กำลังเล่น',s);
-    if(canWin()&&teams.length>1)confirmBtn('win'+teams[0].id+teams[1].id+i,'ทีมนี้ชนะ',()=>win(i),s);
-    teamBox(t,s,i);
-  });
-  renderBoard(now);renderPicker(all);
-  const u=$('undo');u.textContent='';
-  if(now&&data.last[now.id]&&canJudge(now.id))confirmBtn('undo','ย้อนผล: '+data.last[now.id].label,()=>undo(now.id),u);
-  const l=$('list'),next=teams.slice(2);l.textContent='';
-  $('count').textContent='คิวถัดไป ('+next.length+' ทีม)';
-  next.forEach((t,i)=>{const li=el('li','',l);el('i',i+1,li);av(t.photo,t.captain||t.name,li);el('span',t.name,li);teamBox(t,li,i+2)});
-  if(!next.length)el('li','ยังไม่มีทีมรอ ต่อคิวได้เลย',l);
-  const h=$('hist');h.textContent='';
-  if(now){
-    el('h2','ประวัติการแข่ง',h);const ul=el('ul','',h);
-    const past=list('history').filter(x=>x.court===now.id).sort((a,b)=>b.at-a.at).slice(0,10);
-    past.forEach(x=>{const li=el('li','',ul);el('span',x.win+' ชนะ '+x.lose+(x.score?' '+x.score:''),li);el('small',new Date(x.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})+' บันทึกโดย '+x.by,li)});
-    if(!past.length)el('li','ยังไม่มีประวัติ',ul);
-  }
-  if(ready)alertTurn();
-  const queued=all.some(mineIn);
-  $('add').disabled=!ready||busy||!uid||queued;
-  $('add').textContent=queued?'คุณมีคิวอยู่แล้ว':'ต่อคิว';
-  $('gadd').disabled=!ready||busy||!uid;
-}
-async function saveMe(name,pic){
-  if(meRef)await meRef.set({name,photo:pic});
-  else try{data.users.local={name,photo:pic};localStorage.setItem('me',name);localStorage.setItem('photo',pic)}catch(e){}
-  me=name;photo=pic;$('name').value=name;
-}
-$('form').onsubmit=async e=>{
-  e.preventDefault();
-  const name=$('name').value.trim();
-  if(!name||!uid||!data.courts[sel]||live().some(mineIn))return;
-  if(teams.some(t=>t.name===name)){say('มีชื่อทีมนี้ในคิวแล้ว ใช้ชื่ออื่น');return}
-  await run(()=>put('teams',uid,{name,order:Date.now(),wins:0,court:sel,captain:me,photo}),name+' เข้าคิวแล้ว');
-};
-$('gform').onsubmit=async e=>{
-  e.preventDefault();
-  const name=$('gteam').value.trim();
-  if(!name||!uid||!data.courts[sel])return;
-  if(teams.some(t=>t.name===name)){say('มีชื่อนี้ในคิวแล้ว');return}
-  if(await run(()=>put('teams','guest_'+Date.now().toString(36),{name,order:Date.now(),wins:0,court:sel,captain:name,photo:'',by:uid}),'ต่อคิวให้ '+name+' แล้ว'))$('gteam').value='';
-};
-function showQR(){
-  const w=el('div','',document.body);w.id='qr';const box=el('div','กำลังสร้าง QR…',w);box.id='qrbox';
-  const close=el('button','ปิด',w);close.type='button';close.onclick=()=>w.remove();
-  const draw=()=>{box.textContent='';new QRCode(box,{text:location.origin+location.pathname,width:240,height:240})};
-  if(window.QRCode)return draw();
-  const s=el('script','',document.head);s.onload=draw;s.onerror=()=>box.textContent='โหลด QR ไม่ได้';
-  s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
-}
-document.querySelectorAll('.qrbtn').forEach(b=>b.onclick=showQR);
-$('profileForm').onsubmit=async e=>{
-  e.preventDefault();
-  const name=$('pname').value.trim(),pic=draft;
-  if(!name)return;
-  await run(async()=>{
-    await saveMe(name,pic);
-    for(const t of live()){
-      if(t.id===uid)await put('teams',t.id,{...body(t),captain:name,photo:pic});
-      else if(t.members&&t.members[uid])await put('teams',t.id,{...body(t),members:{...t.members,[uid]:{name,photo:pic}}});
-    }
-  },'บันทึกโปรไฟล์แล้ว');
-};
-$('file').onchange=e=>{
-  const f=e.target.files[0];
-  if(!f)return;
-  const img=new Image();
-  img.onload=()=>{
-    const c=document.createElement('canvas'),s=Math.min(img.width,img.height);
-    c.width=c.height=128;
-    c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,128,128);
-    draft=c.toDataURL('image/jpeg',.7);URL.revokeObjectURL(img.src);preview();
-  };
-  img.onerror=()=>say('เปิดรูปนี้ไม่ได้ ลองรูปอื่น');
-  img.src=URL.createObjectURL(f);
-};
-$('courtForm').onsubmit=async e=>{e.preventDefault();const id=await addCourt($('courtName'));if(id)pick(id)};
-$('adminForm').onsubmit=e=>{e.preventDefault();addCourt($('aname'))};
-$('loginForm').onsubmit=async e=>{
-  e.preventDefault();
-  const n=$('nick').value.trim();
-  if(!n)return;
-  if(!auth||auth.currentUser){await saveMe(n,photo).catch(()=>say('จำชื่อไว้ไม่ได้'));render();return}
-  pending=n;
-  try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(err){say('เข้าสู่ระบบไม่สำเร็จ: '+(err.code||err.message))}
-};
-$('logout').onclick=()=>{$('nick').value='';pick('');if(auth)auth.signOut();else{me='';render()}};
-$('me').onclick=()=>go('profile');
-$('toAdmin').onclick=()=>go('admin');
-$('notify').onclick=async()=>{unlock();popup('turn','🔔','ทดสอบแจ้งเตือน','เสียงและข้อความจะขึ้นแบบนี้');try{say(await Notification.requestPermission()==='granted'?'เปิดแจ้งเตือนแล้ว':'ไม่ได้รับอนุญาตแจ้งเตือน จะเตือนด้วยเสียงในหน้านี้')}catch(e){say('เครื่องนี้จะเตือนด้วยเสียงในหน้านี้')}};
-$('pok').onclick=()=>$('pop').hidden=true;
-$('toStats').onclick=()=>openStats('');
-$('sback').onclick=()=>viewing?openStats(''):go('');
-document.querySelectorAll('.home').forEach(b=>b.onclick=()=>go(''));
-$('back').onclick=()=>pick('');
-$('fab').onclick=()=>{const f=$('courtForm');f.hidden=!f.hidden;if(!f.hidden){$('courtName').focus();f.scrollIntoView({block:'center'})}};
-window.addEventListener('hashchange',()=>{sel=location.hash.slice(1);render()});
-setInterval(()=>{if(ready&&!busy)render()},15000);
-setInterval(paint,250);
-render();
-function start(){
-  if(!FIREBASE_CONFIG.apiKey){
-    uid='local';owner=true;ready=true;
-    try{me=localStorage.getItem('me')||'';photo=localStorage.getItem('photo')||''}catch(e){}
-    if(me)data.users.local={name:me,photo};
-    $('name').value=me;say('โหมดทดลอง: ข้อมูลไม่ถูกบันทึกและไม่แชร์');render();return;
-  }
-  if(!window.firebase){say('โหลด Firebase ไม่ได้ ตรวจอินเทอร์เน็ตแล้วเปิดใหม่');return}
-  firebase.initializeApp(FIREBASE_CONFIG);
-  auth=firebase.auth();
-  auth.onAuthStateChanged(async user=>{
-    subs.forEach(f=>f());subs=[];data.logs={};ready=false;me='';photo='';uid=null;owner=false;meRef=null;page='';
-    if(!user){say('');render();return}
-    db=firebase.firestore();uid=user.uid;owner=uid===OWNER_UID;
-    meRef=db.collection('users').doc(uid);
-    try{
-      const p=await meRef.get(),saved=p.exists?p.data():{};
-      me=saved.name||'';photo=saved.photo||user.photoURL||'';
-      if(pending){await saveMe(pending,photo);pending=''}
-    }catch(e){say('โหลดโปรไฟล์ไม่ได้')}
-    $('name').value=me;
-    const got=new Set();
-    const cols=Object.keys(data).filter(c=>c!=='logs'||owner);
-    subs=cols.map(c=>(c==='history'||c==='logs'?db.collection(c).orderBy('at','desc').limit(200):db.collection(c)).onSnapshot(q=>{
-      data[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));
-      got.add(c);
-      if(!ready&&got.size===cols.length){ready=true;say('')}
-      render();
-    },()=>{ready=false;say('โหลดข้อมูลไม่ได้ ตรวจ Firestore Rules');render()}));
-    render();
-  });
-}
-start();
-})();
-</script>
-</body>
-</html>
+  const
